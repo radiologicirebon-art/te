@@ -51,6 +51,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--t)}input[type=checkbo
 #list>h3,.card>h3.dk{margin:0!important;padding:16px 20px!important;background:#0a0a0a;color:#fff!important;font-size:12px!important;text-transform:uppercase;letter-spacing:.05em;flex-wrap:wrap}
 #list>h3::before{background:var(--o)}
 .tbh input,.tbh select{width:auto;padding:7px 10px;font-size:11px;background:#1a1a1a;color:#fff;border:1px solid #334155;border-radius:8px;text-transform:none}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;padding:20px}.cc{border:1px solid var(--b);border-radius:16px;padding:14px}.cc b{display:block;font-size:12px;margin-bottom:8px}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;align-items:end}
 .btn{background:linear-gradient(90deg,var(--t),#3ea4ac);color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;box-shadow:0 8px 20px #119c9f40;transition:.2s}
 .btn:hover{transform:translateY(-1px)}.btn.s{padding:6px 10px;font-size:10px;border-radius:8px;box-shadow:none}
@@ -175,7 +176,7 @@ suhu:{f:()=>`<h3>Input Monitoring Suhu Ruangan</h3><form data-f="suhu" class="g"
   <label>Suhu (°C)<input type="number" step="0.1" name="suhu" required></label>
   <label>Kelembaban (%)<input type="number" step="1" name="kelembaban" required></label>
   <button class="btn">Simpan</button></form><p id="sd" class="m"></p>`,
- l:()=>`<h3>Tren Suhu & Kelembaban</h3><div style="padding:16px 20px"><canvas id="ch" height="110"></canvas></div><h3>Riwayat Suhu</h3>`+tbl(['Waktu','Ruangan','Suhu','Kelembaban','Status','Petugas','Aksi'],S.suhu.slice(0,40).map(x=>{const d=STD[x.ruangan]||[0,99,0,99],ok=x.suhu>=d[0]&&x.suhu<=d[1]&&x.kelembaban>=d[2]&&x.kelembaban<=d[3];
+ l:()=>`<h3>Grafik Suhu & Kelembaban per Ruangan</h3><div class="cg">${RUANG.map((r,i)=>`<div class="cc"><b>${r} <span class="m" style="font-weight:500">· standar ${STD[r][0]}–${STD[r][1]} °C</span></b><canvas id="ch${i}" height="150"></canvas></div>`).join('')}</div><h3>Riwayat Suhu</h3>`+tbl(['Waktu','Ruangan','Suhu','Kelembaban','Status','Petugas','Aksi'],S.suhu.slice(0,40).map(x=>{const d=STD[x.ruangan]||[0,99,0,99],ok=x.suhu>=d[0]&&x.suhu<=d[1]&&x.kelembaban>=d[2]&&x.kelembaban<=d[3];
    return[fdt(x.ts),esc(x.ruangan),x.suhu+' °C',x.kelembaban+' %',ok?bd('Normal','ok'):bd('Di luar standar','bad'),esc(x.oleh),`<button class="btn s" data-a="edg" data-n="suhu" data-id="${x.id}">Edit</button> <button class="btn s" style="background:var(--bad)" data-a="delg" data-n="suhu" data-id="${x.id}">Hapus</button>`]}))},
 
 qc:{f:()=>`<h3>QA & QC Harian Alat</h3><form data-f="qc" class="g">
@@ -252,8 +253,13 @@ function hint(){const d=STD[$('#rs').value];$('#sd').textContent=`Standar: suhu 
 function bell(){const n=notifs.filter(x=>x.ts>seen).length,c=$('#cnt');c.hidden=!n;c.textContent=n;
   $('#np').innerHTML=notifs.length?notifs.map(x=>`<div>${esc(x.pesan)}<br><span class="m">${fdt(x.ts)}</span></div>`).join(''):'<div class="m">Belum ada notifikasi</div>'}
 
-function chart(){const c=$('#ch');if(!c||!window.Chart)return;const r=$('#rs').value,d=S.suhu.filter(x=>x.ruangan===r).slice(0,30).reverse();CH&&CH.destroy();
-  CH=new Chart(c,{type:'line',data:{labels:d.map(x=>fdt(x.ts)),datasets:[{label:'Suhu °C - '+r,data:d.map(x=>x.suhu),borderColor:'#f58320',tension:.3},{label:'Kelembaban %',data:d.map(x=>x.kelembaban),borderColor:'#119c9f',tension:.3,yAxisID:'y1'}]},options:{scales:{y1:{position:'right',grid:{drawOnChartArea:false}}}}})}
+let CHS=[];
+function chart(){if(!window.Chart||!$('#ch0'))return;CHS.forEach(c=>c.destroy());
+  CHS=RUANG.map((r,i)=>{const d=S.suhu.filter(x=>x.ruangan===r).slice(0,20).reverse(),g=STD[r],lim=(v,n)=>({label:n,data:d.map(()=>v),borderColor:'#dc2626',borderDash:[5,5],borderWidth:1,pointRadius:0});
+    return new Chart($('#ch'+i),{type:'line',data:{labels:d.map(x=>new Date(x.ts).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})),
+      datasets:[{label:'Suhu °C',data:d.map(x=>x.suhu),borderColor:'#f58320',backgroundColor:'#f5832022',fill:true,tension:.3},
+      {label:'Kelembaban %',data:d.map(x=>x.kelembaban),borderColor:'#119c9f',tension:.3,yAxisID:'y1'},lim(g[1],'Batas suhu'),lim(g[0],'Batas bawah')]},
+      options:{plugins:{legend:{labels:{boxWidth:10,font:{size:10},filter:t=>t.text!=='Batas bawah'}}},scales:{x:{ticks:{font:{size:9},maxTicksLimit:5}},y1:{position:'right',grid:{drawOnChartArea:false}}}}})})}
 function pdf(t,rows,ttd,fn){const d=new window.jspdf.jsPDF();d.setFontSize(14);d.setTextColor(17,156,159);d.text('RS Mitra Plumbon - Instalasi Radiologi',14,16);
   d.setFontSize(12);d.setTextColor(0);d.text(t,14,24);d.autoTable({startY:30,body:rows,theme:'grid',columnStyles:{0:{fontStyle:'bold',cellWidth:50}}});
   let y=d.lastAutoTable.finalY+14;const w=182/ttd.length;
