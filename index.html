@@ -175,15 +175,15 @@ suhu:{f:()=>`<h3>Input Monitoring Suhu Ruangan</h3><form data-f="suhu" class="g"
   <label>Suhu (°C)<input type="number" step="0.1" name="suhu" required></label>
   <label>Kelembaban (%)<input type="number" step="1" name="kelembaban" required></label>
   <button class="btn">Simpan</button></form><p id="sd" class="m"></p>`,
- l:()=>`<h3>Tren Suhu & Kelembaban</h3><div style="padding:16px 20px"><canvas id="ch" height="110"></canvas></div><h3>Riwayat Suhu</h3>`+tbl(['Waktu','Ruangan','Suhu','Kelembaban','Status','Petugas'],S.suhu.slice(0,40).map(x=>{const d=STD[x.ruangan]||[0,99,0,99],ok=x.suhu>=d[0]&&x.suhu<=d[1]&&x.kelembaban>=d[2]&&x.kelembaban<=d[3];
-   return[fdt(x.ts),esc(x.ruangan),x.suhu+' °C',x.kelembaban+' %',ok?bd('Normal','ok'):bd('Di luar standar','bad'),esc(x.oleh)]}))},
+ l:()=>`<h3>Tren Suhu & Kelembaban</h3><div style="padding:16px 20px"><canvas id="ch" height="110"></canvas></div><h3>Riwayat Suhu</h3>`+tbl(['Waktu','Ruangan','Suhu','Kelembaban','Status','Petugas','Aksi'],S.suhu.slice(0,40).map(x=>{const d=STD[x.ruangan]||[0,99,0,99],ok=x.suhu>=d[0]&&x.suhu<=d[1]&&x.kelembaban>=d[2]&&x.kelembaban<=d[3];
+   return[fdt(x.ts),esc(x.ruangan),x.suhu+' °C',x.kelembaban+' %',ok?bd('Normal','ok'):bd('Di luar standar','bad'),esc(x.oleh),`<button class="btn s" data-a="edg" data-n="suhu" data-id="${x.id}">Edit</button> <button class="btn s" style="background:var(--bad)" data-a="delg" data-n="suhu" data-id="${x.id}">Hapus</button>`]}))},
 
 qc:{f:()=>`<h3>QA & QC Harian Alat</h3><form data-f="qc" class="g">
   <label>Ruangan / Alat<select name="ruangan" id="qr">${sel(RUANG)}</select></label>
   <div id="cl">${cl(RUANG[0])}</div>
   <label>Catatan<textarea name="catatan" maxlength="300" rows="3"></textarea></label>
   <button class="btn">Simpan</button></form>`,
- l:()=>`<h3>Riwayat QA/QC</h3>`+tbl(['Waktu','Ruangan','Hasil','Catatan','Petugas'],S.qc.slice(0,40).map(x=>[fdt(x.ts),esc(x.ruangan),bd(x.hasil,x.hasil==='Lulus'?'ok':'bad'),esc(x.catatan||'-'),esc(x.oleh)]))},
+ l:()=>`<h3>Riwayat QA/QC</h3>`+tbl(['Waktu','Ruangan','Hasil','Catatan','Petugas','Aksi'],S.qc.slice(0,40).map(x=>[fdt(x.ts),esc(x.ruangan),bd(x.hasil,x.hasil==='Lulus'?'ok':'bad'),esc(x.catatan||'-'),esc(x.oleh),`<button class="btn s" data-a="edg" data-n="qc" data-id="${x.id}">Edit</button> <button class="btn s" style="background:var(--bad)" data-a="delg" data-n="qc" data-id="${x.id}">Hapus</button>`]))},
 
 pinjam:{f:()=>`<h3>Peminjaman ${ALAT}</h3><form data-f="pinjam" class="g">
   <label>Peminjam (Nama)<input name="peminjam" required maxlength="60"></label>
@@ -191,9 +191,9 @@ pinjam:{f:()=>`<h3>Peminjaman ${ALAT}</h3><form data-f="pinjam" class="g">
   <label>Asal Unit Peminjam<input name="unit" required maxlength="60"></label>
   <label>Petugas Radiologi<input name="petugas" value="${esc(U.nama)}" required maxlength="60"></label>
   <button class="btn">Simpan Peminjaman</button></form>`,
- l:()=>`<h3>Riwayat Peminjaman</h3>`+tbl(['Tgl Pinjam','Peminjam','NIK','Unit','Petugas','Status','Pengembalian','Bukti'],S.pinjam.slice(0,40).map(x=>[fdt(x.ts),esc(x.peminjam),esc(x.nik),esc(x.unit),esc(x.petugas),
+ l:()=>`<h3>Riwayat Peminjaman</h3>`+tbl(['Tgl Pinjam','Peminjam','NIK','Unit','Petugas','Status','Pengembalian','Bukti','Aksi'],S.pinjam.slice(0,40).map(x=>[fdt(x.ts),esc(x.peminjam),esc(x.nik),esc(x.unit),esc(x.petugas),
    bd(x.status,x.status==='Dipinjam'?'wt':'ok'),x.status==='Dipinjam'?`<button class="btn s" data-a="kembali" data-id="${x.id}">Kembalikan</button>`:`${esc(x.pengembali)} (${esc(x.nikP)}) → ${esc(x.penerima)}<br><span class="m">${fdt(x.tglKembali)}</span>`,
-   `<button class="btn s" data-a="pdfp" data-id="${x.id}">PDF</button>`]))},
+   `<button class="btn s" data-a="pdfp" data-id="${x.id}">PDF</button>`,`<button class="btn s" data-a="edg" data-n="pinjam" data-id="${x.id}">Edit</button> <button class="btn s" style="background:var(--bad)" data-a="delg" data-n="pinjam" data-id="${x.id}">Hapus</button>`]))},
 
 operan:{f(){const j=S.jadwal.filter(x=>x.tanggal===today());
   return `<h3>Form Operan Dinas</h3><form data-f="operan" class="g">
@@ -203,7 +203,7 @@ operan:{f(){const j=S.jadwal.filter(x=>x.tanggal===today());
   <label>Catatan / kendala<textarea name="catatan" rows="3" maxlength="500"></textarea></label>
   <p class="m">Terintegrasi jadwal hari ini: <b>${j.length}</b> pasien (${j.filter(x=>x.status==='Selesai').length} selesai) akan ikut tersimpan.</p>
   <button class="btn">Simpan Operan</button></form>`},
- l:()=>`<h3>Riwayat Operan</h3>`+tbl(['Waktu','Shift','PJ','Ke','Jadwal','Catatan','Cetak'],S.operan.slice(0,30).map(x=>[fdt(x.ts),esc(x.shift),esc(x.pj),esc(x.ke),esc(x.jadwal),esc(x.catatan||'-'),`<button class="btn s" data-a="pdfo" data-id="${x.id}">PDF</button>`]))},
+ l:()=>`<h3>Riwayat Operan</h3>`+tbl(['Waktu','Shift','PJ','Ke','Jadwal','Catatan','Cetak','Aksi'],S.operan.slice(0,30).map(x=>[fdt(x.ts),esc(x.shift),esc(x.pj),esc(x.ke),esc(x.jadwal),esc(x.catatan||'-'),`<button class="btn s" data-a="pdfo" data-id="${x.id}">PDF</button>`,`<button class="btn s" data-a="edg" data-n="operan" data-id="${x.id}">Edit</button> <button class="btn s" style="background:var(--bad)" data-a="delg" data-n="operan" data-id="${x.id}">Hapus</button>`]))},
 lap:{f:()=>`<h3>Rekap Bulanan</h3><div class="g"><label>Bulan<input type="month" id="bl" value="${today().slice(0,7)}"></label><button class="btn" data-a="xl">⬇ Ekspor Excel</button></div>`,
  l(){const m=($('#bl')||{}).value||today().slice(0,7),j=S.jadwal.filter(x=>x.tanggal.startsWith(m)),q=S.qc.filter(x=>x.tanggal.startsWith(m)),s=S.suhu.filter(x=>x.tanggal.startsWith(m)),c={};
   const bad=s.filter(x=>{const d=STD[x.ruangan];return d&&(x.suhu<d[0]||x.suhu>d[1]||x.kelembaban<d[2]||x.kelembaban>d[3])}).length;
@@ -265,10 +265,25 @@ function xl(){const m=$('#bl').value,wb=XLSX.utils.book_new(),A=(n,a)=>XLSX.util
   A('Peminjaman',S.pinjam.filter(x=>dt(x).startsWith(m)).map(x=>({Pinjam:fdt(x.ts),Peminjam:x.peminjam,NIK:x.nik,Unit:x.unit,Petugas:x.petugas,Status:x.status,Pengembali:x.pengembali||'',Penerima:x.penerima||''})));
   A('Operan',S.operan.filter(x=>x.tanggal.startsWith(m)).map(x=>({Tanggal:x.tanggal,Shift:x.shift,PJ:x.pj,Ke:x.ke,Jadwal:x.jadwal,Catatan:x.catatan})));
   XLSX.writeFile(wb,`BantuIN_Rekap_${m}.xlsx`)}
-function ACT(k,id){const e=p=>p.catch(y=>toast(y.message,1)),me=auth.currentUser.uid;
+const ED={suhu:{t:'Edit Suhu & Kelembaban',f:[['ruangan','Ruangan','select',RUANG],['suhu','Suhu (°C)','number'],['kelembaban','Kelembaban (%)','number']]},
+qc:{t:'Edit QA/QC',f:[['hasil','Hasil','select',['Lulus','Perlu Tindak Lanjut']],['catatan','Catatan','text']]},
+pinjam:{t:'Edit Peminjaman',f:[['peminjam','Peminjam','text'],['nik','NIK','text'],['unit','Asal Unit','text'],['petugas','Petugas Radiologi','text']]},
+operan:{t:'Edit Operan Dinas',f:[['shift','Shift','select',['Pagi','Siang','Malam']],['pj','Penanggung Jawab','text'],['ke','Diserahkan ke','text'],['catatan','Catatan','text']]}};
+async function editG(n,id){const c=ED[n],x=S[n].find(i=>i.id===id);if(!x)return;
+  const r=await Swal.fire({title:c.t,showCancelButton:true,confirmButtonColor:'#119c9f',confirmButtonText:'Simpan',cancelButtonText:'Batal',
+   html:c.f.map(([k,l,ty,o])=>`<label style="text-align:left;margin-top:10px">${l}${ty==='select'?`<select id="e_${k}">${o.map(v=>`<option${v===x[k]?' selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input id="e_${k}" type="${ty}"${ty==='number'?' step="0.1"':''} value="${esc(x[k]??'')}">`}</label>`).join(''),
+   preConfirm:()=>{const v=Object.fromEntries(c.f.map(([k,,ty])=>{const a=document.getElementById('e_'+k).value.trim();return[k,ty==='number'?parseFloat(a):a]}));
+    if(n==='suhu'&&(!(v.suhu>=0&&v.suhu<=60)||!(v.kelembaban>=0&&v.kelembaban<=100)))return Swal.showValidationMessage('Suhu 0-60 °C, kelembaban 0-100 %');
+    if(n==='pinjam'&&!/^[0-9]{8,20}$/.test(v.nik))return Swal.showValidationMessage('NIK 8-20 digit angka');
+    if(n==='operan'&&(!v.pj||!v.ke))return Swal.showValidationMessage('PJ dan penerima wajib diisi');
+    return v}});
+  if(r.isConfirmed)db.ref(n+'/'+id).update(r.value).then(()=>toast('Perubahan tersimpan')).catch(y=>toast(y.message,1))}
+function ACT(k,id,n){const e=p=>p.catch(y=>toast(y.message,1)),me=auth.currentUser.uid;
   if(k==='edit'){const x=S.jadwal.find(i=>i.id===id),f=$('#de form');['id','tanggal','jam','noRM','noWA','rencana'].forEach(n=>f.elements[n].value=n==='id'?id:x[n]);de.showModal()}
   if(k==='del')ask('Hapus jadwal ini?').then(y=>y&&e(db.ref('jadwal/'+id).remove()));
   if(k==='xl')xl();
+  if(k==='edg')editG(n,id);
+  if(k==='delg')ask('Hapus data ini?').then(y=>y&&e(db.ref(n+'/'+id).remove()).then(()=>toast('Data terhapus')));
   if(k==='pdfp'){const x=S.pinjam.find(i=>i.id===id),r=[['Alat',x.alat],['Tanggal pinjam',fdt(x.ts)],['Peminjam',x.peminjam],['NIK',x.nik],['Asal unit',x.unit],['Petugas radiologi',x.petugas],['Status',x.status]],t=[['Peminjam',x.peminjam],['Petugas Radiologi',x.petugas]];
     if(x.tglKembali){r.push(['Tanggal kembali',fdt(x.tglKembali)],['Pengembali',x.pengembali+' ('+x.nikP+')'],['Penerima',x.penerima]);t.push(['Pengembali',x.pengembali],['Penerima',x.penerima])}
     pdf('BUKTI SERAH TERIMA SARPRAS',r,t,'serah-terima-'+x.nik+'.pdf')}
@@ -283,7 +298,7 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-a]');if(a){const id=a.dataset.id;
     if(a.dataset.a==='selesai')db.ref('jadwal/'+id+'/status').set('Selesai').catch(x=>toast(x.message,1));
     if(a.dataset.a==='kembali'){dlg.querySelector('form').reset();dlg.querySelector('[name=id]').value=id;dlg.showModal()}
-    ACT(a.dataset.a,id)}
+    ACT(a.dataset.a,id,a.dataset.n)}
   if(!e.target.closest('#np,#bell'))$('#np').hidden=true});
 document.addEventListener('change',e=>{
   if(e.target.id==='rc')$('#ln').hidden=e.target.value!=='Lainnya';
