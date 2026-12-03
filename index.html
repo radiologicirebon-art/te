@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bantu.IN</title>
+<style>
+:root{--t:#119c9f;--o:#f58320;--bg:#f2f7f7;--tx:#1d2b2c;--m:#6b7f80;--b:#d9e5e5;--ok:#1a9d5a;--bad:#d64545}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px Arial,Calibri,sans-serif;background:var(--bg);color:var(--tx)}
+.logo{font-size:22px;font-weight:700;color:var(--t)}.logo b{color:var(--o)}
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.box{background:#fff;border:1px solid var(--b);border-radius:14px;padding:24px;width:100%;max-width:360px;display:grid;gap:12px}
+#app{display:grid;grid-template-columns:210px 1fr;grid-template-rows:56px 1fr;min-height:100vh}
+header{grid-column:1/3;background:#fff;border-bottom:3px solid var(--t);display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:relative}
+nav{background:var(--t);padding:10px 8px;display:flex;flex-direction:column;gap:4px}
+nav a{color:#fff;padding:10px 12px;border-radius:8px;cursor:pointer}
+nav a.on,nav a:hover{background:var(--o)}
+main{padding:16px;display:grid;gap:14px;align-content:start;min-width:0}
+.card{background:#fff;border:1px solid var(--b);border-radius:12px;padding:16px;min-width:0}
+h3{margin:0 0 12px;color:var(--t)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+label{display:grid;gap:4px;font-size:12px;color:var(--m);font-weight:700}
+input,select,textarea{font:inherit;padding:9px;border:1px solid var(--b);border-radius:8px;width:100%;color:var(--tx)}
+input[type=checkbox]{width:auto}.ck{display:flex;gap:8px;align-items:center;font-weight:400;color:var(--tx);font-size:14px}
+.btn{background:var(--o);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}
+.btn.s{padding:5px 9px;font-size:12px;background:var(--t)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:8px;border-bottom:1px solid var(--b);text-align:left;white-space:nowrap}th{color:var(--m);font-size:12px}
+.m{color:var(--m)}.bd{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:var(--m)}
+.ok{background:var(--ok)}.bad{background:var(--bad)}.wt{background:var(--o)}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.st .card b{display:block;font-size:26px;color:var(--t)}
+#bell{position:relative;background:none;border:0;font-size:22px;cursor:pointer}
+#cnt{position:absolute;top:-4px;right:-6px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px}
+#np{position:absolute;right:12px;top:54px;width:300px;max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--b);border-radius:12px;box-shadow:0 8px 24px #0002;z-index:5}
+#np div{padding:10px 12px;border-bottom:1px solid var(--b)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--tx);color:#fff;padding:10px 16px;border-radius:8px;z-index:9}
+dialog{border:0;border-radius:12px;padding:20px;width:min(340px,92vw)}
+@media(max-width:700px){#app{grid-template-columns:1fr;grid-template-rows:56px auto 1fr}nav{flex-direction:row;overflow-x:auto;grid-column:1}nav a{white-space:nowrap}header{grid-column:1}}
+</style></head><body>
+
+<div id="login"><form class="box" id="lf">
+<div class="logo" style="text-align:center">Bantu<b>.IN</b></div>
+<div class="m" style="text-align:center">Instalasi Radiologi · RS Mitra Plumbon</div>
+<label>Email<input type="email" name="e" required autocomplete="username"></label>
+<label>Password<input type="password" name="p" required autocomplete="current-password"></label>
+<button class="btn">Masuk</button><div id="le" style="color:var(--bad)"></div>
+</form></div>
+
+<div id="app" hidden>
+<header><div class="logo">Bantu<b>.IN</b></div>
+<div style="display:flex;gap:14px;align-items:center"><span id="who" class="m"></span>
+<button id="bell" title="Notifikasi">🔔<span id="cnt" hidden>0</span></button>
+<button class="btn s" id="out">Keluar</button></div>
+<div id="np" hidden></div></header>
+<nav id="nav"></nav><main id="main"></main>
+</div>
+
+<dialog id="dlg"><form data-f="kembali" class="g" style="grid-template-columns:1fr">
+<h3>Pengembalian Sarpras</h3><input type="hidden" name="id">
+<label>Penerima (Petugas Rad)<input name="penerima" required></label>
+<label>Pengembali (Nama)<input name="pengembali" required></label>
+<label>NIK Pengembali<input name="nikP" required inputmode="numeric" pattern="[0-9]{8,20}"></label>
+<button class="btn">Simpan</button><button type="button" class="btn s" onclick="dlg.close()">Batal</button></form></dialog>
+<div id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyABv61os-pbi2Dht0Zu_y7YqQ0a6nwWcqk",authDomain:"radv2-a7c91.firebaseapp.com",
+  databaseURL:"https://radv2-a7c91-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"radv2-a7c91",storageBucket:"radv2-a7c91.firebasestorage.app",
+  messagingSenderId:"823332749827",appId:"1:823332749827:web:129a7c565ec3d82297c436"});
+const auth=firebase.auth(),db=firebase.database();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const arr=o=>Object.entries(o||{}).map(([id,v])=>({id,...v}));
+const RUANG=['Rontgen 1','Rontgen 2','CT Scan','Admin','Panoramic','MRI'];
+// Standar [sMin,sMax,hMin,hMax] — sesuaikan dengan ketentuan vendor/BAPETEN di unit Anda
+const STD={'Rontgen 1':[20,26,40,60],'Rontgen 2':[20,26,40,60],'CT Scan':[18,24,40,60],'Admin':[23,27,40,60],'Panoramic':[20,26,40,60],'MRI':[18,22,40,60]};
+const CEK=['Alat menyala & berfungsi normal','Kebersihan alat dan ruangan','Kabel & aksesori aman','Uji QC harian dilakukan','Proteksi radiasi lengkap'];
+const ALAT='USG Mindray DP-10';
+const NAV=[['dash','🏠 Dashboard'],['jadwal','📅 Jadwal Harian'],['suhu','🌡️ Suhu Ruangan'],['qc','🛠️ Sarpras QA/QC'],['pinjam','📦 Peminjaman'],['operan','🔄 Operan Dinas']];
+const S={jadwal:[],suhu:[],qc:[],pinjam:[],operan:[]};let U=null,cur='dash',tgl=today(),notifs=[],seen=+localStorage.seen||0,subs=[];
+
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.style.background=bad?'var(--bad)':'var(--tx)';t.hidden=false;clearTimeout(toast.i);toast.i=setTimeout(()=>t.hidden=true,3500)}
+const tbl=(h,r)=>`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.length?r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${h.length}" class="m">Belum ada data</td></tr>`}</table></div>`;
+const bd=(t,c)=>`<span class="bd ${c||''}">${esc(t)}</span>`;
+const fdt=ts=>new Date(ts).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});
+const base=()=>({ts:Date.now(),uid:auth.currentUser.uid,oleh:U.nama});
+const sel=a=>a.map(x=>`<option>${esc(x)}</option>`).join('');
+
+// ---------- Tampilan per modul: f = formulir (statis), l = daftar (live) ----------
+const V={
+dash:{l(){
+  const t=today(),j=S.jadwal.filter(x=>x.tanggal===t),qt=new Set(S.qc.filter(x=>x.tanggal===t).map(x=>x.ruangan));
+  const sh=RUANG.map(r=>{const x=S.suhu.find(s=>s.ruangan===r);if(!x)return[r,'-','-',bd('Belum ada')];
+    const d=STD[r],ok=x.suhu>=d[0]&&x.suhu<=d[1]&&x.kelembaban>=d[2]&&x.kelembaban<=d[3];
+    return[r,x.suhu+' °C',x.kelembaban+' %',ok?bd('Normal','ok'):bd('Di luar standar','bad')]});
+  const o=S.operan[0];
+  return `<div class="st"><div class="card">Pasien hari ini<b>${j.length}</b></div>
+  <div class="card">Selesai<b>${j.filter(x=>x.status==='Selesai').length}</b></div>
+  <div class="card">QA/QC hari ini<b>${qt.size}/${RUANG.length}</b></div>
+  <div class="card">Sarpras dipinjam<b>${S.pinjam.filter(x=>x.status==='Dipinjam').length}</b></div></div>
+  <div class="card"><h3>Suhu & Kelembaban Terakhir</h3>${tbl(['Ruangan','Suhu','Kelembaban','Status'],sh)}</div>
+  <div class="card"><h3>Operan Dinas Terakhir</h3>${o?`<b>${esc(o.shift)}</b> · ${esc(o.tanggal)} · PJ ${esc(o.pj)}<p>${esc(o.catatan||'-')}</p>`:'<span class="m">Belum ada</span>'}</div>`}},
+
+jadwal:{f:()=>`<h3>Input Jadwal Harian</h3><form data-f="jadwal" class="g">
+  <label>Tanggal<input type="date" name="tanggal" value="${today()}" required></label>
+  <label>Rencana Jam Pemeriksaan<input type="time" name="jam" required></label>
+  <label>No. RM<input name="noRM" inputmode="numeric" pattern="[0-9]{1,15}" placeholder="Hanya nomor RM" required></label>
+  <label>No. WA Pasien<input name="noWA" inputmode="tel" pattern="08[0-9]{8,12}" placeholder="08xxxxxxxxxx" required></label>
+  <label>Rencana Pemeriksaan<select name="rencana" id="rc">${sel(['CIL','CTA','USG','Lainnya'])}</select></label>
+  <label id="ln" hidden>Lainnya (maks 20 karakter)<input name="lain" maxlength="20"></label>
+  <button class="btn">Simpan & Beritahu Petugas</button></form>`,
+ l(){const r=S.jadwal.filter(x=>x.tanggal===tgl).sort((a,b)=>a.jam<b.jam?-1:1);
+  return `<h3>Jadwal <input type="date" id="tg" value="${tgl}" style="width:auto;display:inline-block"></h3>`+
+  tbl(['Jam','No. RM','No. WA','Pemeriksaan','Status','Petugas',''],r.map(x=>[esc(x.jam),esc(x.noRM),esc(x.noWA),esc(x.rencana),
+   bd(x.status,x.status==='Selesai'?'ok':'wt'),esc(x.oleh),x.status!=='Selesai'?`<button class="btn s" data-a="selesai" data-id="${x.id}">Selesai</button>`:'']))}},
+
+suhu:{f:()=>`<h3>Input Monitoring Suhu Ruangan</h3><form data-f="suhu" class="g">
+  <label>Ruangan<select name="ruangan" id="rs">${sel(RUANG)}</select></label>
+  <label>Suhu (°C)<input type="number" step="0.1" name="suhu" required></label>
+  <label>Kelembaban (%)<input type="number" step="1" name="kelembaban" required></label>
+  <button class="btn">Simpan</button></form><p id="sd" class="m"></p>`,
+ l:()=>`<h3>Riwayat Suhu</h3>`+tbl(['Waktu','Ruangan','Suhu','Kelembaban','Status','Petugas'],S.suhu.slice(0,40).map(x=>{const d=STD[x.ruangan]||[0,99,0,99],ok=x.suhu>=d[0]&&x.suhu<=d[1]&&x.kelembaban>=d[2]&&x.kelembaban<=d[3];
+   return[fdt(x.ts),esc(x.ruangan),x.suhu+' °C',x.kelembaban+' %',ok?bd('Normal','ok'):bd('Di luar standar','bad'),esc(x.oleh)]}))},
+
+qc:{f:()=>`<h3>QA & QC Harian Alat</h3><form data-f="qc" class="g">
+  <label>Ruangan / Alat<select name="ruangan">${sel(RUANG)}</select></label>
+  <div>${CEK.map((c,i)=>`<label class="ck"><input type="checkbox" name="c${i}"> ${c}</label>`).join('')}</div>
+  <label>Catatan<textarea name="catatan" maxlength="300" rows="3"></textarea></label>
+  <button class="btn">Simpan</button></form>`,
+ l:()=>`<h3>Riwayat QA/QC</h3>`+tbl(['Waktu','Ruangan','Hasil','Catatan','Petugas'],S.qc.slice(0,40).map(x=>[fdt(x.ts),esc(x.ruangan),bd(x.hasil,x.hasil==='Lulus'?'ok':'bad'),esc(x.catatan||'-'),esc(x.oleh)]))},
+
+pinjam:{f:()=>`<h3>Peminjaman ${ALAT}</h3><form data-f="pinjam" class="g">
+  <label>Peminjam (Nama)<input name="peminjam" required maxlength="60"></label>
+  <label>NIK<input name="nik" inputmode="numeric" pattern="[0-9]{8,20}" required></label>
+  <label>Asal Unit Peminjam<input name="unit" required maxlength="60"></label>
+  <label>Petugas Radiologi<input name="petugas" value="${esc(U.nama)}" required maxlength="60"></label>
+  <button class="btn">Simpan Peminjaman</button></form>`,
+ l:()=>`<h3>Riwayat Peminjaman</h3>`+tbl(['Tgl Pinjam','Peminjam','NIK','Unit','Petugas','Status','Pengembalian'],S.pinjam.slice(0,40).map(x=>[fdt(x.ts),esc(x.peminjam),esc(x.nik),esc(x.unit),esc(x.petugas),
+   bd(x.status,x.status==='Dipinjam'?'wt':'ok'),x.status==='Dipinjam'?`<button class="btn s" data-a="kembali" data-id="${x.id}">Kembalikan</button>`:`${esc(x.pengembali)} (${esc(x.nikP)}) → ${esc(x.penerima)}<br><span class="m">${fdt(x.tglKembali)}</span>`]))},
+
+operan:{f(){const j=S.jadwal.filter(x=>x.tanggal===today());
+  return `<h3>Form Operan Dinas</h3><form data-f="operan" class="g">
+  <label>Shift<select name="shift">${sel(['Pagi','Siang','Malam'])}</select></label>
+  <label>Petugas Penanggung Jawab<input name="pj" value="${esc(U.nama)}" required maxlength="60"></label>
+  <label>Diserahkan ke<input name="ke" required maxlength="60"></label>
+  <label>Catatan / kendala<textarea name="catatan" rows="3" maxlength="500"></textarea></label>
+  <p class="m">Terintegrasi jadwal hari ini: <b>${j.length}</b> pasien (${j.filter(x=>x.status==='Selesai').length} selesai) akan ikut tersimpan.</p>
+  <button class="btn">Simpan Operan</button></form>`},
+ l:()=>`<h3>Riwayat Operan</h3>`+tbl(['Waktu','Shift','PJ','Ke','Jadwal','Catatan'],S.operan.slice(0,30).map(x=>[fdt(x.ts),esc(x.shift),esc(x.pj),esc(x.ke),esc(x.jadwal),esc(x.catatan||'-')]))}
+};
+
+// ---------- Simpan data ----------
+const SAVE={
+async jadwal(d){const r=d.rencana==='Lainnya'?(d.lain||'').trim():d.rencana;
+  if(!r||r.length>20)throw Error('Isi pemeriksaan (maks 20 karakter)');
+  const k=db.ref('jadwal').push().key,b=base();
+  await db.ref().update({['jadwal/'+k]:{tanggal:d.tanggal,jam:d.jam,noRM:d.noRM,noWA:d.noWA,rencana:r,status:'Menunggu',...b},
+   ['notifikasi/'+k]:{pesan:`Ada Pasien Baru: RM ${d.noRM} · ${r} · ${d.jam}`,ts:b.ts,uid:b.uid}})},
+suhu:d=>db.ref('suhu').push({ruangan:d.ruangan,suhu:+d.suhu,kelembaban:+d.kelembaban,tanggal:today(),...base()}),
+qc(d){const c=CEK.map((_,i)=>d['c'+i]?'1':'0').join('');
+  return db.ref('qc').push({ruangan:d.ruangan,cek:c,hasil:c==='11111'?'Lulus':'Perlu Tindak Lanjut',catatan:d.catatan||'',tanggal:today(),...base()})},
+pinjam:d=>db.ref('pinjam').push({alat:ALAT,peminjam:d.peminjam,nik:d.nik,unit:d.unit,petugas:d.petugas,status:'Dipinjam',...base()}),
+async kembali(d){await db.ref('pinjam/'+d.id).update({status:'Dikembalikan',penerima:d.penerima,pengembali:d.pengembali,nikP:d.nikP,tglKembali:Date.now()});dlg.close()},
+operan(d){const j=S.jadwal.filter(x=>x.tanggal===today()).sort((a,b)=>a.jam<b.jam?-1:1);
+  const ring=`${j.length} pasien (${j.filter(x=>x.status==='Selesai').length} selesai): `+j.map(x=>`${x.jam} ${x.rencana}`).join(', ');
+  return db.ref('operan').push({tanggal:today(),shift:d.shift,pj:d.pj,ke:d.ke,catatan:d.catatan||'',jadwal:ring.slice(0,800),...base()})}
+};
+
+// ---------- Render ----------
+function go(p){cur=p;$('#nav').innerHTML=NAV.map(([k,v])=>`<a data-p="${k}" class="${k===p?'on':''}">${v}</a>`).join('');
+  $('#main').innerHTML=(V[p].f?`<div class="card">${V[p].f()}</div>`:'')+'<div class="card" id="list"></div>';list();
+  if(p==='suhu')hint()}
+function list(){const l=$('#list');if(l&&U)l.innerHTML=V[cur].l()}
+function hint(){const d=STD[$('#rs').value];$('#sd').textContent=`Standar: suhu ${d[0]}–${d[1]} °C, kelembaban ${d[2]}–${d[3]} %`}
+function bell(){const n=notifs.filter(x=>x.ts>seen).length,c=$('#cnt');c.hidden=!n;c.textContent=n;
+  $('#np').innerHTML=notifs.length?notifs.map(x=>`<div>${esc(x.pesan)}<br><span class="m">${fdt(x.ts)}</span></div>`).join(''):'<div class="m">Belum ada notifikasi</div>'}
+
+// ---------- Event ----------
+document.addEventListener('click',e=>{
+  const p=e.target.closest('[data-p]');if(p)go(p.dataset.p);
+  const a=e.target.closest('[data-a]');if(a){const id=a.dataset.id;
+    if(a.dataset.a==='selesai')db.ref('jadwal/'+id+'/status').set('Selesai').catch(x=>toast(x.message,1));
+    if(a.dataset.a==='kembali'){dlg.querySelector('form').reset();dlg.querySelector('[name=id]').value=id;dlg.showModal()}}
+  if(!e.target.closest('#np,#bell'))$('#np').hidden=true});
+document.addEventListener('change',e=>{
+  if(e.target.id==='rc')$('#ln').hidden=e.target.value!=='Lainnya';
+  if(e.target.id==='rs')hint();
+  if(e.target.id==='tg'){tgl=e.target.value;list()}});
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.f)return;e.preventDefault();
+  try{await SAVE[f.dataset.f](Object.fromEntries(new FormData(f)));f.reset();toast('Tersimpan ✓');
+    if(f.dataset.f==='jadwal')$('#ln').hidden=true}catch(x){toast('Gagal: '+x.message,1)}});
+$('#bell').onclick=()=>{const n=$('#np');n.hidden=!n.hidden;if(!n.hidden){seen=Date.now();localStorage.seen=seen;bell();
+  if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}};
+$('#out').onclick=()=>auth.signOut();
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';const f=e.target;
+  try{await auth.signInWithEmailAndPassword(f.e.value.trim(),f.p.value)}catch(x){$('#le').textContent='Email atau password salah.'}};
+
+// ---------- Sesi ----------
+auth.onAuthStateChanged(async u=>{
+  subs.forEach(r=>r.off());subs=[];
+  if(!u){U=null;$('#app').hidden=true;$('#login').hidden=false;return}
+  const p=(await db.ref('users/'+u.uid).once('value').catch(()=>null))?.val();
+  if(!p){await auth.signOut();$('#le').textContent='Akun belum terdaftar di Bantu.IN. Hubungi admin.';return}
+  U=p;$('#login').hidden=true;$('#app').hidden=false;$('#who').textContent=p.nama+' · '+p.role;
+  Object.keys(S).forEach(n=>{const r=db.ref(n).orderByChild('ts').limitToLast(300);subs.push(r);
+    r.on('value',s=>{S[n]=arr(s.val()).sort((a,b)=>b.ts-a.ts);list()},()=>toast('Tidak punya akses ke '+n,1))});
+  const nl=db.ref('notifikasi').orderByChild('ts').limitToLast(30);subs.push(nl);
+  nl.on('value',s=>{notifs=arr(s.val()).sort((a,b)=>b.ts-a.ts);bell()});
+  const nn=db.ref('notifikasi').orderByChild('ts').startAt(Date.now());subs.push(nn);
+  nn.on('child_added',s=>{const n=s.val();toast('🔔 '+n.pesan);
+    try{if(Notification.permission==='granted')new Notification('Bantu.IN',{body:n.pesan})}catch(_){}});
+  go('dash')});
+</script></body></html>
